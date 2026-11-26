@@ -166,7 +166,9 @@ function getMissingRequiredScopes(grantedScopes, requiredScopes = READONLY_SCOPE
 function validateGrantedScopes(tokenResponse, requiredScopes = READONLY_SCOPES) {
   const grantedScopes = extractGrantedScopes(tokenResponse);
   const missingScopes = getMissingRequiredScopes(grantedScopes, requiredScopes);
-  const unexpected = [...grantedScopes].filter((scope) => !requiredScopes.includes(scope));
+  // Slack may retain a previously granted chat:write scope on reauthorization.
+  const allowedScopes = new Set([...requiredScopes, "chat:write"]);
+  const unexpected = [...grantedScopes].filter((scope) => !allowedScopes.has(scope));
   if (unexpected.length) {
     throw new Error(
       `Slack token response に要求していない scope が含まれています: ${unexpected.join(", ")}。新しい token は保存していません。既存の保存済み token は変更されません。Slack 側の既存認可を取り消して再認証するか、別 App の --client-id を指定してください。slack-auth clear だけでは Slack 側の権限は取り消せません。`

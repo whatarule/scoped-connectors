@@ -491,8 +491,19 @@ describe("explicit write opt-in", () => {
     }
   });
 
-  it("通常ログインで書き込み権限が残っていたら拒否する", () => {
-    assert.throws(() => validateGrantedScopes({ scope: [...READONLY_SCOPES, "chat:write"].join(",") }), /要求していない scope/);
+  it("通常ログインでも既存の chat:write を許容する", () => {
+    const scope = [...READONLY_SCOPES, "chat:write"].join(",");
+    assert.doesNotThrow(() => validateGrantedScopes({ scope }));
+    assert.doesNotThrow(() => validateGrantedScopes({ authed_user: { scope } }));
+  });
+
+  it("通常ログインで chat:write 以外の追加権限は拒否する", () => {
+    assert.throws(() => validateGrantedScopes({ scope: [...READONLY_SCOPES, "chat:write", "files:write"].join(",") }), /要求していない scope.*files:write/);
+  });
+
+  it("chat:write が返っても必須の読み取り権限は必要", () => {
+    const scope = [...READONLY_SCOPES.filter((value) => value !== "channels:history"), "chat:write"].join(",");
+    assert.throws(() => validateGrantedScopes({ scope }), /scope が不足.*channels:history/);
   });
 
   it("write ログインでも無関係の追加権限は拒否する", () => {

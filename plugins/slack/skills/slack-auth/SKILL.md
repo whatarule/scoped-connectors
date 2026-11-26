@@ -8,7 +8,7 @@ allowed-tools:
 
 # slack-auth
 
-Slack OAuth PKCE で読み取り専用 user token を取得し、OS secure store の保存状態確認と削除も行います。
+Slack OAuth PKCE で読み取り権限を要求して user token を取得し、OS secure store の保存状態確認と削除も行います。
 
 ## 手順
 
@@ -28,8 +28,8 @@ node /a/b/scripts/slack-auth.js
 node /a/b/scripts/slack-auth.js login
 ```
 
-通常ログインで要求外の権限が返った場合は保存を拒否します。既存の保存済み token は残るため、読み取り専用への切り替え完了と説明しないでください。
-Slack 側の既存認可の取り消し、または別の読み取り専用 App での再認証が必要です。`clear` だけでは権限は取り消されません。
+通常ログインでは読み取り権限のみを要求しますが、応答に `chat:write` が含まれていても、必須の読み取り権限が揃っていれば保存します。この場合、保存された token を読み取り専用とは説明しないでください。
+`chat:write` 以外の要求外権限、必須権限の不足、scope の欠落は引き続き拒否し、既存の保存済み token は変更しません。`clear` だけでは Slack 側の権限は取り消されません。
 
 状態確認:
 
