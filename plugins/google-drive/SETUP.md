@@ -70,7 +70,7 @@ node <プラグインのインストールパス>/scripts/auth.js login
 
 > **client secret の保存先（Keeper）**
 >
-> `00全社員共有` → `認証情報` → `drive-api` → `client secret`
+> `00全社員共有` → `認証情報` → `workspace-api＞drive-api` → `client secret`
 
 上記の値を入力してください。入力内容は表示されません。
 続いて表示された URL をブラウザで開いて許可してください。
