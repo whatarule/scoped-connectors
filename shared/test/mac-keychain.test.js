@@ -19,6 +19,9 @@ function createStore() {
   return createMacTokenStore({ service: SERVICE, account: ACCOUNT });
 }
 
+const SAVE_ERROR =
+  "macOS Keychain に認証情報を保存できませんでした。サンドボックスの制限とキーチェーンへのアクセス権を確認してください。";
+
 describe("macOS Keychain adapter", () => {
   it("store を生成して説明する", () => {
     const store = createStore();
@@ -90,6 +93,36 @@ describe("macOS Keychain adapter", () => {
         args: ["add-generic-password", "-U", "-s", SERVICE, "-a", ACCOUNT, "-w", JSON.stringify(record)],
       },
     ]);
+  });
+
+  it("保存失敗時の例外にコマンドや認証情報を残さない", async () => {
+    const record = {
+      access_token: "DUMMY_ACCESS",
+      refresh_token: "DUMMY_REFRESH",
+      client_secret: "DUMMY_SECRET",
+    };
+    await assert.rejects(writeMacTokenRecord(createStore(), record, {
+      execFileAsync: async (command, args) => {
+        const cmd = [command, ...args].join(" ");
+        throw Object.assign(new Error(`DUMMY_MESSAGE: ${cmd}`), {
+          cmd: `DUMMY_CMD: ${cmd}`,
+          stdout: "DUMMY_STDOUT",
+          stderr: "DUMMY_STDERR",
+        });
+      },
+    }), (err) => {
+      assert.equal(err.message, SAVE_ERROR);
+      assert.doesNotMatch(err.stack, /DUMMY_|add-generic-password/);
+      assert.deepEqual(Reflect.ownKeys(err).sort(), ["message", "stack"]);
+      return true;
+    });
+  });
+
+  it("JSON 変換時の例外にも認証情報を残さない", async () => {
+    const record = { toJSON() { throw new Error("DUMMY_SECRET"); } };
+    await assert.rejects(writeMacTokenRecord(createStore(), record), {
+      message: SAVE_ERROR,
+    });
   });
 
   it("Keychain item の削除結果を返す", async () => {

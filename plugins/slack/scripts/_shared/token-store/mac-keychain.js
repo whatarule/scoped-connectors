@@ -48,17 +48,24 @@ async function readMacTokenRecord(store, displayName, options = {}) {
 
 async function writeMacTokenRecord(store, record, options = {}) {
   const runExecFile = options.execFileAsync || execFileAsync;
-  const payload = JSON.stringify(record);
-  await runExecFile("security", [
-    "add-generic-password",
-    "-U",
-    "-s",
-    store.service,
-    "-a",
-    store.account,
-    "-w",
-    payload,
-  ]);
+  try {
+    const payload = JSON.stringify(record);
+    await runExecFile("security", [
+      "add-generic-password",
+      "-U",
+      "-s",
+      store.service,
+      "-a",
+      store.account,
+      "-w",
+      payload,
+    ]);
+  } catch {
+    // execFile の例外には引数の認証情報が含まれるため、cause にも残さない。
+    throw new Error(
+      "macOS Keychain に認証情報を保存できませんでした。サンドボックスの制限とキーチェーンへのアクセス権を確認してください。"
+    );
+  }
   return store;
 }
 
